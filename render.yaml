@@ -1,0 +1,40 @@
+services:
+  # Backend - Flask API with ChromaDB
+  - type: web
+    name: forgeai-backend
+    runtime: docker
+    plan: free
+    dockerContext: .
+    dockerfilePath: Dockerfile
+    envVars:
+      - key: LLM_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false  # Set manually in Render dashboard
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: FLASK_DEBUG
+        value: "false"
+      - key: CHROMA_PATH
+        value: /var/data/chroma_db
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
+      - key: CORS_ORIGINS
+        fromService:
+          name: forgeai-frontend
+          property: serviceUrl
+    disk:
+      name: forgeai-data
+      mountPath: /var/data
+      sizeGB: 1
+
+  # Frontend - Static React app
+  - type: static_site
+    name: forgeai-frontend
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_API_BASE
+        fromService:
+          name: forgeai-backend
+          property: serviceUrl
